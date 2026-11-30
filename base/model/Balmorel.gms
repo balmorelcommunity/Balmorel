@@ -1,7 +1,7 @@
-*File Balmorel.gms
-$TITLE Balmorel version 5.03 (June 2024; latest 20240622)
+* File Balmorel.gms
+$TITLE Balmorel version 4.03 (March 2022; latest 20220318)
 
-SCALAR IBALVERSN 'This version of Balmorel' /503.20240622/;
+SCALAR IBALVERSN 'This version of Balmorel' /403.20220318/;
 * Efforts have been made to make a good model.
 * However, most probably the model is incomplete and subject to errors.
 * It is distributed with the idea that it will be usefull anyway,
@@ -99,7 +99,7 @@ SCALAR ISCALAR5   '(Context dependent)';
 $INCLUDE '../../base/logerror/logerinc/error1.inc';
 
 * Ensuring existence of needed output folders:
-$ifi not dexist "../simex"            execute 'mkdir -p "../simex"';
+$ifi not dexist "../../simex"            execute 'mkdir -p "../../simex"';
 $ifi not dexist "../logerror/logerinc"   execute 'mkdir -p "../logerror/logerinc"';
 $ifi not dexist "../output/economic"     execute 'mkdir -p "../output/economic"';
 $ifi not dexist "../output/inputout"     execute 'mkdir -p "../output/inputout"';

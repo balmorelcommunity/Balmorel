@@ -132,8 +132,8 @@ $if not EXIST '../data/DEUSER.inc' $INCLUDE '../../base/data/DEUSER.inc';
 $include "../../base/addons/_hooks/deuseradditions.inc"
 
 SET DHUSER             "Heat demand user groups. Set must include element RESH for holding demand not included in any other user group"  %semislash%
-$if     EXIST '../data/DHUSER.inc' $INCLUDE         '../data/DHUSER.inc';
-$if not EXIST '../data/DHUSER.inc' $INCLUDE '../../base/data/DHUSER.inc';
+$if     EXIST '../data/DEUSER.inc' $INCLUDE         '../data/DHUSER.inc';
+$if not EXIST '../data/DEUSER.inc' $INCLUDE '../../base/data/DHUSER.inc';
 %semislash%;
 
 SET FFF                "Fuels"  %semislash%
@@ -414,6 +414,16 @@ $if not EXIST '../data/FMAXINVEST.inc' $INCLUDE '../../base/data/FMAXINVEST.inc'
 PARAMETER FMAXINVESTNA(YYY,FFF)   "Maximum investment (MW) by fuel type for each year simulated(aggregated countries)"    %semislash%
 $if     EXIST '../data/FMAXINVESTNA.inc' $INCLUDE      '../data/FMAXINVESTNA.inc';
 $if not EXIST '../data/FMAXINVESTNA.inc' $INCLUDE '../../base/data/FMAXINVESTNA.inc';
+%semislash%;
+
+PARAMETER GROWTHCAP(CCC,GGG)  													'Maximum model generated capacity increase (MW) from one year to the next' %semislash%
+$if     EXIST '../data/GROWTHCAP.inc' 	$INCLUDE      '../data/GROWTHCAP.inc';
+$if not EXIST '../data/GROWTHCAP.inc' 	$INCLUDE '../../base/data/GROWTHCAP.inc';
+%semislash%;
+
+PARAMETER GKNMAX(YYY,AAA,GGG)													'Maximum capacity of production technologies' %semislash%
+$if     EXIST '../data/GKNMAX.inc' 		$INCLUDE      '../data/GKNMAX.inc';
+$if not EXIST '../data/GKNMAX.inc' 		$INCLUDE '../../base/data/GKNMAX.inc';
 %semislash%;
 
 PARAMETER DISLOSS_E(RRR)    "Loss in electricity distribution (fraction)"   %semislash%

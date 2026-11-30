@@ -1,5 +1,7 @@
 * CODE TO CALCULATE THE ANNUITIES OF THE SYSTEM - JUAN GEA BERMUDEZ
 
+$ifi     exist 'balopt.opt'  $include                  'balopt.opt';
+$ifi not exist 'balopt.opt'  $include '../../../base/model/balopt.opt';
 
 *----------INPUT DATA--------------------
 
@@ -16,89 +18,103 @@ ACRONYMS  GCND, GBPR, GEXT, GHOB, GETOH, GHSTO, GESTO, GHSTOS, GESTOS, GHYRS, GH
 * They should generally not be changed.
 * New technology types may be added only if also code specifying their properties are added.
 ACRONYMS STEAMTURBINE_SUBCRITICAL, STEAMTURBINE_SUPERCRITICAL, RESERVOIR_PMP, WATERTURBINE, ENGINE_IC, BOILER, COMBINEDCYCLE, EXCESS_HEAT, ELECTRICITY_BATTERY, GEOTHERMAL,
-GASTURBINE, DUMMY, HEATPUMP, PIT, WATERTANK, SOLARPV, SOLARHEATING,WINDTURBINE_ONSHORE, WINDTURBINE_OFFSHORE,BACKUP_ELECTRICITY,BACKUP_HEAT;
+GASTURBINE, DUMMY, HEATPUMP, PIT, WATERTANK, SOLARPV, SOLARHEATING,WINDTURBINE_ONSHORE, WINDTURBINE_OFFSHORE,BACKUP_ELECTRICITY,BACKUP_HEAT,HEAT_SAVING;
 
 *ACRONYMS for subtech groups
 * They can be used for multiple purposes
 * They should generally not be changed.
 * New technology types may be added only if also code specifying their properties are added.
-ACRONYMS RG1,RG2,RG3,RG1_OFF1,RG2_OFF1,RG3_OFF1,RG1_OFF2,RG2_OFF2,RG3_OFF2,RG1_OFF3,RG2_OFF3,RG3_OFF3,RG1_OFF4,RG2_OFF4,RG3_OFF4,RG1_OFF5,RG2_OFF5,RG3_OFF5,AIR,AIR_AIR,AIR_WTR, EXCESSHEAT_WTR, GROUND_WTR, EXCESSHEAT,GROUND,HUB_OFF;
+ACRONYMS RG1,RG2,RG3,RG1_OFF1,RG2_OFF1,RG3_OFF1,RG1_OFF2,RG2_OFF2,RG3_OFF2,RG1_OFF3,RG2_OFF3,RG3_OFF3,RG1_OFF4,RG2_OFF4,RG3_OFF4,RG1_OFF5,RG2_OFF5,RG3_OFF5,AIR,AIR_AIR,AIR_WTR, EXCESSHEAT_WTR, GROUND_WTR, EXCESSHEAT,GROUND,HUB_OFF,RG1_HS,RG2_HS,RG3_HS,RG4_HS,RG5_HS,RG6_HS,RG7_HS;
 *Hydrogen add-on
 ACRONYM HYDROGEN_GH2STO,H2_STORAGE, HYDROGEN_GETOH2, HYDROGEN_GETOHH2, HYDROGEN_GEHTOH2, HYDROGEN_GCH4TOH2, HYDROGEN_GH2FUEL, HYDROGEN_GH2TOE, HYDROGEN_GH2TOEH, HYDROGEN_GH2TOBIOMETH,FUELCELL, BIOMETHDAC, ELECTROLYZER,STEAMREFORMING, BACKUP_HYDROGEN,BACKUP_BIOMETHANE,HYDROGEN_GBIOGASMETHANATION,HYDROGEN_GBIOGASUPGRADING,BIOGASUPGRADING,BIOGASMETHANATION;
 
 SET CCCRRRAAA          "All geographical entities (CCC + RRR + AAA)"
-$if     EXIST '../data/CCCRRRAAA.inc' $INCLUDE         '../data/CCCRRRAAA.inc';
-$if not EXIST '../data/CCCRRRAAA.inc' $INCLUDE '../../base/data/CCCRRRAAA.inc';
-
+$if     EXIST '../data/CCCRRRAAA.inc' $INCLUDE         '../../data/CCCRRRAAA.inc';
+$if not EXIST '../data/CCCRRRAAA.inc' $INCLUDE '../../../base/data/CCCRRRAAA.inc';
 
 SET CCC(CCCRRRAAA)       "All Countries"
-$if     EXIST '../data/CCC.inc' $INCLUDE         '../data/CCC.inc';
-$if not EXIST '../data/CCC.inc' $INCLUDE '../../base/data/CCC.inc';
-
+$if     EXIST '../data/CCC.inc' $INCLUDE         '../../data/CCC.inc';
+$if not EXIST '../data/CCC.inc' $INCLUDE '../../../base/data/CCC.inc';
 
 SET C(CCC)    "Countries in the simulation"
-$if     EXIST '../data/C.inc' $INCLUDE         '../data/C.inc';
-$if not EXIST '../data/C.inc' $INCLUDE '../../base/data/C.inc';
+$if     EXIST '../data/C.inc' $INCLUDE         '../../data/C.inc';
+$if not EXIST '../data/C.inc' $INCLUDE '../../../base/data/C.inc';
 
 SET FFF                "Fuels"
-$if     EXIST '../data/FFF.inc' $INCLUDE      '../data/FFF.inc';
-$if not EXIST '../data/FFF.inc' $INCLUDE '../../base/data/FFF.inc';
-
+$if     EXIST '../data/FFF.inc' $INCLUDE      '../../data/FFF.inc';
+$if not EXIST '../data/FFF.inc' $INCLUDE '../../../base/data/FFF.inc';
 *INCLUDE FFF FROM OTHER ADDONS
-$include   "../../base/addons/hydrogen/bb4/hydrogen_fffadditions.inc";
+$include   "../../../base/addons/hydrogen/bb4/hydrogen_fffadditions.inc";
 
 SET FDATASET           "Characteristics of fuels "
-$if     EXIST '../data/FDATASET.inc' $INCLUDE      '../data/FDATASET.inc';
-$if not EXIST '../data/FDATASET.inc' $INCLUDE '../../base/data/FDATASET.inc';
-
+$if     EXIST '../data/FDATASET.inc' $INCLUDE      '../../data/FDATASET.inc';
+$if not EXIST '../data/FDATASET.inc' $INCLUDE '../../../base/data/FDATASET.inc';
 
 PARAMETER FDATA(FFF,FDATASET)    "Fuel specific values"
-$if     EXIST '../data/FDATA.inc' $INCLUDE      '../data/FDATA.inc';
-$if not EXIST '../data/FDATA.inc' $INCLUDE '../../base/data/FDATA.inc';
+$if     EXIST '../data/FDATA.inc' $INCLUDE      '../../data/FDATA.inc';
+$if not EXIST '../data/FDATA.inc' $INCLUDE '../../../base/data/FDATA.inc';
 *INCLUDE FDATA FROM OTHER ADDONS
-$include   "../../base/addons/hydrogen/bb4/hydrogen_fdataadditions.inc";
+$include   "../../../base/addons/hydrogen/bb4/hydrogen_fdataadditions.inc";
 
 SET GGG          "All generation technologies"
-$if     EXIST '../data/GGG.inc' $INCLUDE      '../data/GGG.inc';
-$if not EXIST '../data/GGG.inc' $INCLUDE '../../base/data/GGG.inc';
+$if     EXIST '../data/GGG.inc' $INCLUDE      '../../data/GGG.inc';
+$if not EXIST '../data/GGG.inc' $INCLUDE '../../../base/data/GGG.inc';
 *INCLUDE GGG FROM OTHER ADDONS
-$include   "../../base/addons/industry/bb4/industry_gggadditions.inc";
-$include   "../../base/addons/indivusers/bb4/indivusers_gggadditions.inc";
-$include   "../../base/addons/hydrogen/bb4/hydrogen_gggadditions.inc";
+$ifi not %INDUSTRY%==yes $goto NO_INDUSTRY_GGG
+$include   "../../../base/addons/industry/bb4/industry_gggadditions.inc";
+$LABEL NO_INDUSTRY_GGG
+
+$ifi not %INDIVUSERS%==yes $goto NO_INDIVUSERS_GGG
+$include   "../../../base/addons/indivusers/bb4/indivusers_gggadditions.inc";
+$LABEL NO_INDIVUSERS_GGG
+
+$ifi not %HYDROGEN%==yes $goto NO_HYDROGEN_GGG
+$include   "../../../base/addons/hydrogen/bb4/hydrogen_gggadditions.inc";
+$LABEL NO_HYDROGEN_GGG
 
 SET G(GGG)    "Generation technologies in the simulation"
-$if     EXIST '../data/G.inc' $INCLUDE         '../data/G.inc';
-$if not EXIST '../data/G.inc' $INCLUDE '../../base/data/G.inc';
+$if     EXIST '../data/G.inc' $INCLUDE         '../../data/G.inc';
+$if not EXIST '../data/G.inc' $INCLUDE '../../../base/data/G.inc';
 *INCLUDE G FROM OTHER ADDONS
-$include   "../../base/addons/industry/bb4/industry_gadditions.inc";
-$include   "../../base/addons/indivusers/bb4/indivusers_gadditions.inc";
-$include   "../../base/addons/hydrogen/bb4/hydrogen_gadditions.inc";
+$ifi not %INDUSTRY%==yes $goto NO_INDUSTRY_G
+$include   "../../../base/addons/industry/bb4/industry_gadditions.inc";
+$LABEL NO_INDUSTRY_G
+
+$ifi not %INDIVUSERS%==yes $goto NO_INDIVUSERS_G
+$include   "../../../base/addons/indivusers/bb4/indivusers_gadditions.inc";
+$LABEL NO_INDIVUSERS_G
+
+$ifi not %HYDROGEN%==yes $goto NO_HYDROGEN_G
+$include   "../../../base/addons/hydrogen/bb4/hydrogen_gadditions.inc";
+$LABEL NO_HYDROGEN_G
 
 SET GDATASET     "Generation technology data"
-$if     EXIST '../data/GDATASET.inc' $INCLUDE      '../data/GDATASET.inc';
-$if not EXIST '../data/GDATASET.inc' $INCLUDE '../../base/data/GDATASET.inc';
+$if     EXIST '../data/GDATASET.inc' $INCLUDE      '../../data/GDATASET.inc';
+$if not EXIST '../data/GDATASET.inc' $INCLUDE '../../../base/data/GDATASET.inc';
 
 PARAMETER GDATA(GGG,GDATASET)    "Technologies characteristics"
-$if     EXIST '../data/GDATA.inc' $INCLUDE         '../data/GDATA.inc';
-$if not EXIST '../data/GDATA.inc' $INCLUDE '../../base/data/GDATA.inc';
+$if     EXIST '../data/GDATA.inc' $INCLUDE         '../../data/GDATA.inc';
+$if not EXIST '../data/GDATA.inc' $INCLUDE '../../../base/data/GDATA.inc';
 *INCLUDE GDATA FROM OTHER ADDONS
-$include   "../../base/addons/hydrogen/bb4/hydrogen_gdataadditions.inc";
+$ifi not %HYDROGEN%==yes $goto NO_HYDROGEN_G2
+$include   "../../../base/addons/hydrogen/bb4/hydrogen_gdataadditions.inc";
+$LABEL NO_HYDROGEN_G2
 
 SCALAR DISCOUNTRATE "Discount rate by country (fraction)"
-$if     EXIST '../data/DISCOUNTRATE.inc' $INCLUDE         '../data/DISCOUNTRATE.inc';
-$if not EXIST '../data/DISCOUNTRATE.inc' $INCLUDE '../../base/data/DISCOUNTRATE.inc';
+$if     EXIST '../data/DISCOUNTRATE.inc' $INCLUDE         '../../data/DISCOUNTRATE.inc';
+$if not EXIST '../data/DISCOUNTRATE.inc' $INCLUDE '../../../base/data/DISCOUNTRATE.inc';
 
 SCALAR    LIFETIME_X               "Lifetime of transmission lines (years)";
-$if     EXIST '../data/LIFETIME_X.inc' $INCLUDE         '../data/LIFETIME_X.inc';
-$if not EXIST '../data/LIFETIME_X.inc' $INCLUDE '../../base/data/LIFETIME_X.inc';
+$if     EXIST '../data/LIFETIME_X.inc' $INCLUDE         '../../data/LIFETIME_X.inc';
+$if not EXIST '../data/LIFETIME_X.inc' $INCLUDE '../../../base/data/LIFETIME_X.inc';
 
 SCALAR    LIFETIME_XH               "Lifetime of heat transmission lines (years)";
-$if     EXIST '../data/HEATTRANS_LIFETIME_XH.inc' $INCLUDE         '../data/HEATTRANS_LIFETIME_XH.inc';
-$if not EXIST '../data/HEATTRANS_LIFETIME_XH.inc' $INCLUDE '../../base/data/HEATTRANS_LIFETIME_XH.inc';
+$if     EXIST '../data/HEATTRANS_LIFETIME_XH.inc' $INCLUDE         '../../data/HEATTRANS_LIFETIME_XH.inc';
+$if not EXIST '../data/HEATTRANS_LIFETIME_XH.inc' $INCLUDE '../../../base/data/HEATTRANS_LIFETIME_XH.inc';
 
 SCALAR    LIFETIME_XH2               "Lifetime of H2 transmission lines (years)";
-$if     EXIST '../data/HYDROGEN_LIFETIME_XH2.inc' $INCLUDE         '../data/HYDROGEN_LIFETIME_XH2.inc';
-$if not EXIST '../data/HYDROGEN_LIFETIME_XH2.inc' $INCLUDE '../../base/data/HYDROGEN_LIFETIME_XH2.inc';
+$if     EXIST '../data/HYDROGEN_LIFETIME_XH2.inc' $INCLUDE         '../../data/HYDROGEN_LIFETIME_XH2.inc';
+$if not EXIST '../data/HYDROGEN_LIFETIME_XH2.inc' $INCLUDE '../../../base/data/HYDROGEN_LIFETIME_XH2.inc';
 
 PARAMETER ANNUITYCG(CCC,GGG)               "Transforms investment in technologies into annual payment (fraction)";
 
@@ -177,7 +193,7 @@ ANNUITYCXH2(CCC)= ((1-DEBT_SHARE_XH2)*DISCOUNTRATE + INTEREST_RATE_XH2 * DEBT_SH
 
 *------------OUTPUT GENERATION-------------
 
-file annuity_generation /'../../base/auxils/annuity_calculation/ANNUITYCG.inc'/;
+file annuity_generation /'../../../base/auxils/annuity_calculation/ANNUITYCG.inc'/;
 annuity_generation.nd  = 12;
 put annuity_generation;
 put '*PARAMETER ANNUITYCG(CCC,GGG) CALCULATED WITH AUXILS' //
@@ -186,7 +202,7 @@ loop((CCC,GGG)$(GDATA(GGG,'GDKVARIABL') EQ 1),
 );
 putclose;
 
-file annuity_transmission /'../../base/auxils/annuity_calculation/ANNUITYCX.inc'/;
+file annuity_transmission /'../../../base/auxils/annuity_calculation/ANNUITYCX.inc'/;
 annuity_transmission.nd  = 12;
 put annuity_transmission;
 put '*PARAMETER ANNUITYCX(CCC) CALCULATED WITH AUXILS' //
@@ -195,7 +211,7 @@ loop(CCC,
 );
 putclose;
 
-file annuity_transmission_heat /'../../base/auxils/annuity_calculation/HEATTRANS_ANNUITYCXH.inc'/;
+file annuity_transmission_heat /'../../../base/auxils/annuity_calculation/HEATTRANS_ANNUITYCXH.inc'/;
 annuity_transmission_heat.nd  = 12;
 put annuity_transmission_heat;
 put '*PARAMETER ANNUITYCXH(CCC) CALCULATED WITH AUXILS' //
@@ -204,7 +220,7 @@ loop(CCC,
 );
 putclose;
 
-file annuity_transmission_hydrogen /'../../base/auxils/annuity_calculation/HYDROGEN_ANNUITYCXH2.inc'/;
+file annuity_transmission_hydrogen /'../../../base/auxils/annuity_calculation/HYDROGEN_ANNUITYCXH2.inc'/;
 annuity_transmission_hydrogen.nd  = 12;
 put annuity_transmission_hydrogen;
 put '*PARAMETER ANNUITYCXH2(CCC) CALCULATED WITH AUXILS' //
