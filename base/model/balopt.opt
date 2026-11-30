@@ -11,9 +11,7 @@
 * Further, if you work with BUI, this file will not be $included into Balmorel.gms,
 * instead the file Balopt.bui will be $included. See the description elsewhere.
 
-*---- START: VQDEBUG ------------------------------------------------
-*-----------------------------------------------------------------
-* overall control variable vqdebug must be 'yes' if any of the other vqdebug controls are:
+
 * Debugging hints are available if you include feasiblity-ensuring variables.
 * However, adding more variables will increase calculation time.
 * Hence, if calculation time is an issue, it is recommended as default to not use them,
@@ -22,11 +20,6 @@
 $setglobal vqdebug
 *!option yes
 
-*Reduce number of infeasibility variables. By default, infeasibility variables are added to many equations, which is not always required.
-$setglobal reduced_vqdebug
-*!option yes
-*-----------------------------------------------------------------
-*---- END: VQDEBUG ------------------------------------------------
 
 
 *===============================================================================
@@ -61,9 +54,30 @@ $setglobal CASEID BASE
 
 *-------------------------------------------------------------------------------
 * The following global variables concern the choice of model.
+* If $Setglobal bb1 yes, the usual (S,T) time segments and no endogenous investment are chosen.
+* If $Setglobal bb2 yes, the usual (S,T) time segments and endogenous investment are chosen.
+* If $Setglobal bb3 yes, the no endogenous investment, forwards simulation is chosen.
 * If $Setglobal bb4 yes, BB4 is chosen.
+* Exactly one of the following Setgbobals must be assigned yes.
+*
+* bb1: use model BALBASE1: optimisation simultaneuosly for all (S,T) in a year, exogenous investments.
+$setglobal bb1
+*!option yes      !notif %BB2%==yes  !notif %BB3%==yes  !notif %BB4%==yes
+* bb2: use model BALBASE2: optimisation simultaneuosly for all (S,T) in a year, exogenous and endogenous investments.
+$setglobal bb2
+*!option yes      !notif %BB1%==yes  !notif %BB3%==yes  !notif %BB4%==yes
+* bb3: use model BALBASE3: optimisation of one season at a time, forwards through S, exogenous investments.
+$setglobal bb3
+*!option yes      !notif %BB1%==yes  !notif %BB2%==yes  !notif %BB4%==yes
 $setglobal bb4 yes
+*!option yes      !notif %BB1%==yes  !notif %BB2%==yes  !notif %BB3%==yes
+
+* During test period for BB4 make comparisons between BB4 and BB1, BB2, BB3.
+* The present implementation is for comparison of models (BB4 and one of BB1/BB2/BB3) with a single year (where results should be identical)
+* Not finished yet, but useful
+$setglobal testbb1234
 *!option yes
+
 
 *===============================================================================
 *===============================================================================
@@ -102,7 +116,25 @@ $setglobal TechInvest   yes
 *!option yes
 
 SCALAR GINVESTSTART 'Year from which endogenous decisions in generation capacities are allowed' ;
-GINVESTSTART= 2025;
+GINVESTSTART= 2020;
+
+* TMAD
+* Set a ramping constraint on the build-out of solar and wind
+$setglobal RampingVRE yes
+*!option yes
+
+SCALAR RAMP_RATE_SOLE 'ramping rate build-out of solar in GW/yr';
+SCALAR RAMP_RATE_WND 'ramping rate build-out of wind in GW/yr';
+SCALAR RAMP_RATE_HP 'ramping rate build-out of heat pumps in GW/yr';
+SCALAR RAMP_RATE_HS	'ramping rate build-out of heat savings in GW/yr';
+SCALAR RAMP_YEAR 'year that the ramping rate is effective until';
+* The ramp-rate of heat savings is a bit ambiguous, it is defined as the total capacity of all heat saving technologies divided by 10
+
+RAMP_RATE_SOLE = 70;
+RAMP_RATE_WND = 40;
+RAMP_RATE_HP = 50;
+RAMP_RATE_HS = 15;
+RAMP_YEAR = 2050;
 
 *---- End: Generation investments options----
 
@@ -124,7 +156,7 @@ XINVESTSTART= 2035;
 *overall control variable HEATTRANS must be 'yes' if any of the other heat trans controls are.
 
 * Permit heat transmission between areas.
-$setglobal HEATTRANS YES
+$setglobal HEATTRANS yes
 *!option yes
 
 * Permit heat transmission investments between areas.
@@ -140,43 +172,42 @@ $setglobal HeatTempLift
 *-----------------------END OF: HEAT TRANSFER--------------------------------------------------------
 
 * Include industry data in the optimization. Requires HEATTRANSFER add-on to be activated.
-$setglobal INDUSTRY YES
+$setglobal INDUSTRY yes
 *!option yes
 
 *--------------------INDIVIDUAL USERS--------------------------------------------------------------
 * overall control variable INDIVUSERS must be 'yes' if any of the other INDIVUSERS controls are:
 
 * Include individual users data in the optimization. Requires HEATTRANSFER add-on to be activated.
-$setglobal INDIVUSERS YES
+$setglobal INDIVUSERS yes
 *!option yes
 
 * Include the possibility to shift exogenous heat demand between technology groups.
-$setglobal GROUP_DEMAND_SHIFT 
+$setglobal GROUP_DEMAND_SHIFT
 *!option yes
+
+* TMAD
+* Include the investment in heat saving generation technologies
+* Technologies are added in the normal GDATA, and applied to _IDVU_SPACEHEATING and DH areas
+$setglobal GHEATSAVING yes
+*!option yes
+
 *-----------------END: INDIVIDUAL USERS--------------------------------------------------------------
 
 * Include seasonal variation of heat pump's COP. If not activated, heat pumps will have a constant COP during the year.
 $setglobal SEASONALCOP
 *!option yes
 
-*------------START OF: OFFSHORE GRIDS--------------------------
-* overall control variable OFFSHOREGRID must be 'yes' if any of the other OFFSHOREGRID controls are:
 * Allow to build a complicated offshore grid with hubs in the sea. Requires MIP to work as intended since technologies are modelled with economies of scale via SOS variables. If RMIP is used, it will become a linear problem.
 $setglobal OFFSHOREGRID NO
 *!option yes
 
-*Adds Economies of Scale in generation elements that are part of offshore grids. It requires to use the MIP solver, so remember to activate it.
-$setglobal OFFSHOREGRID_ES_GEN
-*!option yes
-
-*Adds Economies of Scale in electricity transmission elements that are part of offshore grids. It requires to use the MIP solver, so remember to activate it.
-$setglobal OFFSHOREGRID_ES_ELTRANS
-*!option yes
-*------------END OF: OFFSHORE GRIDS--------------------------
-
-
 * Allow Carbon Capture Storage (CCS) technologies.
-$setglobal CCS YES
+$setglobal CCS yes
+*!option yes
+
+* Allow wind turbines to shut down  (BB1,BB2,BB3)
+$setglobal WNDSHUTDOWN
 *!option yes
 
 * Allow curtailment of variable renewable energy generators  (BB4)
@@ -186,52 +217,57 @@ $setglobal VRESHUTDOWN   yes
 *------------------------------EV ADDON-------------------------------------------------
 * overall control variable EV must be 'yes' if any of the other EV controls are:
 
-$setglobal EV yes
+$setglobal EV
 *!option YES
 
-* Adds V2G charging: 
-$setglobal V2G yes
-*!option  
+* Adds DUMB charging:
+$setglobal DUMB
+*!option yes
+
+* Adds smart charging. Only smart charging, without V2G!:
+$setglobal SMART
+*!option yes
+
+* Adds V2G charging:
+$setglobal V2G YES
+*!option  yes
+
+* Restricts PHEV vehicles from doing V2G (only relevant if V2G is activated):
+$setglobal NO_PHEV_V2G  yes
+*!option  yes
+
+* Adds step charging scheme:
+$setglobal STEPCHARGSCHEME
+*!option yes
+
+* Adds cycle degradation charging:
+$setglobal DEGCYCLE
+*!option  yes
+
+* Adds calendar degradation charging:
+$setglobal DEGCAL
+*!option yes
+
+* EV timeseries will be averaged (relevant if less than all time steps in TTT are used).
+* NOTE: It currently only works if T are equally distanced from each other and if the first T chosen is equal to the first element int TTT). If this is not desired, one can replace the timeseries with new averaged-with-another-procedude timeseries
+* NOTE: It might lead to infeasibilities though
+$setglobal EV_PROFILE_AVG  yes
+*!option yes
+
+*Adds EV infeasibility variables (added here on purpose, since if not all TTT are used it is very likely to run into small infeasibilities)
+*Note: The value of the parameter PENALTQ should be in line with the cost assumptions in the model to obtain meaninful results
+$setglobal EV_infeas  yes
+*!option
 
 * Models EV as inter-seasonal storage (if it is not activated, then EVs are model as intra-seasonal storage):
-* NOTE: If not INTERSEASONAL, then use EV_allreturn and profile3 or profile4
-$setglobal EV_INTERSEASONAL yes
+$setglobal EV_INTERSEASONAL
 *!option yes
-
-* EV timeseries will be normalized (relevant if less than all time steps in TTT are used).
-* NOTE: Normalizing each time step, by the time steps not used in the simulation.
-* Recommend to use if the terms are not 24 consecutive hours, as the profiles have hourly seasonality.
-$setglobal EV_normalization yes
-*!option yes
-
-* If not S01 is used, then it will calculate available EVs for the first season in the simulation.
-* If not "yes" and not S01 in simulation, then you would likely have more EVs in your system than assumed by the data.
-$setglobal EV_season_calc yes
-*!option yes
-
-* Adds EV infeasibility variables (added here on purpose, since if bad data is used, you will likely run into small infeasibilities)
-* Example when it can happen: V2G is no, profile says noone is leaving but everyone is dumb charging.
-* The reason is that the EV addon is highly affected by input data.
-* Note: The value of the parameter PENALTQ should be in line with the cost assumptions in the model to obtain meaninful results
-* Note: Rule of thumb, if this is needed, something is probably wrong with the data used.
-$setglobal EV_infeas
-*!option yes
-
-* Scenario where every EV return to charger after each trip. Needs specific profile as well (profile3 or profile4).
-$setglobal EV_allreturn 
-*!option yes
-
-* Set profile
-* NOTE: If NOT using EV_INTERSEASONAL or using EV_allreturn use profile3 or profile4
-$setglobal EV_profile profile1
-*!option profile1 profile2, profile3, profile4
-
 *------------------------------END: EV ADDON-------------------------------------------------
 
 *------------------------------TRANSPORT ADDON-------------------------------------------------
 * overall control variable TRANSPORT must be 'yes' if any of the other TRANSPORT controls are:
 * Include transport data in the optimization (it is supposed to complement the EV addon, so check consistency of data before using it).
-$setglobal TRANSPORT YES 
+$setglobal TRANSPORT yes
 *!option yes
 
 * Defines the commodity used to model synthetic fuel generation.
@@ -240,8 +276,12 @@ $setglobal TRANSPORT_SYNTHFUEL_COMMODITY    HYDROGEN
 *!option HYDROGEN       !Text "The demand for synthetic fuel generation is modelled as hydrogen demand (requires hydrogen addon to be activated)"
 
 * Defines the possibility for the transport demand of synthetic fuels to be aggregated internationally instead of having to satisfy it regionally.
-$setglobal TRANSPORT_DEMAND_AGGREGATED    
+$setglobal TRANSPORT_DEMAND_AGGREGATED
 
+* TMAD
+* Enable electricity demand from EVs with a simple charging profile
+$setglobal SIMPLE_EV yes
+*!option yes
 
 *------------------------------END:TRANSPORT ADDON-------------------------------------------------
 
@@ -260,7 +300,7 @@ $setglobal RELAX_HYDROSTORAGE yes
 
 *-------------------------------------------------
 *---- Timeseries scaling ------
-*Allows to modify the time series scaling approach
+
 $setglobal timeseries_scaling  usedtimesteps_timseries_scaling
 *!option usedtimesteps_timseries_scaling   !Text  "Timeseries values are scaled linearly by the following factor: scaling factor = annual energy content / sum of the energy in the used part of the timeseries"
 *!option full_timeseries_scaling           !Text  "Timeseries values are scaled linearly by the following factor: scaling factor = annual energy content / sum of the energy in the full timeseries"
@@ -270,9 +310,8 @@ $setglobal timeseries_scaling  usedtimesteps_timseries_scaling
 
 *-------------------------------------------------
 *---- IGKRATE data ------
-*Includes stochastic outages. If activated, IGKRATE will take the values in file IGKRATE.gdx, else it will be built based on GKRATE
 $setglobal IGKRATE_STOCHASTIC
-*!option yes
+*!option IGKRATE_STOCHASTIC   !Text  "If activated, IGKRATE will take the values in file IGKRATE.gdx, else it will be built based on GKRATE"
 *---- end: IGKRATE calculation ------
 *-------------------------------------------------
 
@@ -283,20 +322,10 @@ $setglobal IGKRATE_STOCHASTIC
 $setglobal BalancingMarket
 *!option yes
 
-*Define the purpose of the balancing run.
-$setglobal BALANCINGRUNPURPOSE TSOREDISPATCH
-*!option INTRADAYMARKET   !Text  "The run will simulate INTRADAY markets"
-*!option TSOREDISPATCH    !Text  "The run will simulate the re-dispatch optimization from the TSO perspective (congetion management), adding penalties to compensate for forced re-dispatch of the units based on the TSO needs"
-
-*If activated the TSO will also compensate generators for the forced down re-dispatch due to forecast errors, ramping limits, etc. (only relevant if BALANCINGRUNPURPOSE=TSOREDISPATCH) (to be finished)
-$setglobal FORCEDDOWNREDISPATCH
-*!option yes
-
-*Define which units will be allowed to change their commitment status (on/off) (requires Unit Commitment addon to be on)
-$setglobal CommitmentStatus  NoChange
+*Define which units will be allowed to change their commitment status (on/off)
+$setglobal CommitmentStatus  FastUnitsChange
 *!option NoChange         !Text  "The units will not be allowed to change their commitment, which will be taken from previous runs "
 *!option FastUnitsChange  !Text  "The slow units will not be allowed to change their commitment, which will be taken from previous runs "
-*!option None             !Text  "All the units will be allowed to change their commitment with respect to previous runs"
 
 *Restricts heat market from participating in the balancing market by restricting relevant heat generation variables from previous runs and not including the heat balance equation
 $setglobal NOHEATMARKET
@@ -313,31 +342,24 @@ $setglobal NOHEATMARKET
 * however, it has not been checked. Please take contact if problems.
 
 * Combine two technologies to one to achieve e.g. multifuel characteristics.
-$setglobal COMBTECH 
+$setglobal COMBTECH
 *!option yes
 
 *-----------------HYDROGEN ADDON---------------------------------------
 * overall control variable HYDROGEN must be 'yes' if any of the other HYDROGEN controls are:
 * Set demands for hydrogen consumption and enable hydrogen technologies (some options require COMBTECH to be activated too).
-$Setglobal HYDROGEN YES
+$Setglobal HYDROGEN yes
 *!option yes
 
 * Allows investments in hydrogen transport
-$Setglobal H2TransInvest YES
+$Setglobal H2TransInvest yes
 *!option yes
 
 SCALAR XH2INVESTSTART 'Year from which endogenous decisions in H2 transmission capacities are allowed' ;
 XH2INVESTSTART= 2030;
 
-*Adds Economies of Scale in H2 transmission. It requires to use the MIP solver, so remember to activate it (Dataset not updated for new countries in pan-European system)
-$setglobal ES_H2TRANS 
-
 * Allows import of Hydrogen from 3rd countries outside Balmorel
-$Setglobal IMPORT_H2 YES
-*!option yes
-
-* Allows flexible demand of H2 in regions (set ratio of flexible demand in HYDROGEN_FLEXDH2 with the scalar THETA_FLEX_DH2)
-$setglobal flexible_h2_space 
+$Setglobal IMPORT_H2 yes
 *!option yes
 
 *-----------------END: HYDROGEN ADDON---------------------------------------
@@ -345,20 +367,28 @@ $setglobal flexible_h2_space
 * Use stepwise linear fuel prices
 $Setglobal STEPWISEPRICE
 
-* Set a common maximum for fuels. (it should be checked before using it)
+* Set a common maximum for fuels.
 $Setglobal LIMITSFORFUELS
 *!option yes
 
-* Allow demand elasticity (it should be checked before using it)
+* Allow demand elasticity
 $setglobal DFLEXQUANT
 *!option yes
 
-* Allow demand response (requires NETDEMAND) (it should be checked before using it)
+* Allow demand response (requires NETDEMAND)
 $setglobal DEMANDRESPONSE
 *!option yes
 
-* Permit exchange of electricity with third regions using a price interface (in contrast to X3FX) (it should be checked before using it)
+* Permit exchange of electricity with third regions using a price interface (in contrast to X3FX) (TO-DO, TEST IT)
 $setglobal X3V
+*!option yes
+
+* This variable includes addon for distric heating (BB1, BB2, BB3)
+$Setglobal FV
+*!option yes
+
+*Policies (BB1, BB2, BB3)
+$setglobal POLICIES
 *!option yes
 
 * Grid tariffs on electricity use (requires NETDEMAND)
@@ -375,7 +405,7 @@ $setglobal TRANS_RAMP
 
 *-----------------------ANCILLARY SERVICES----------------------------------------------------------------------------------------------------
 * Ancillary services addon (it requires UnitComm to be active). The other options require this one to be activated.
-$setglobal ANC_SERV 
+$setglobal ANC_SERV
 *!option yes
 
 * FCR reserve requirement activated
@@ -402,9 +432,32 @@ $setglobal ANC_SERV_VRE  YES
 $setglobal DOWN_REGULATION_INCLUDED
 *!option yes
 *-----------------------END: ANCILLIARY SERVICES----------------------------------------------------------------------------------------------------
+*
+$setglobal SYSTEMCOST
+*!option yes
 
-* Make investments in technologies only at specified capacities. (it should be checked before using it)
-$setglobal AGKNDISC 
+* PLANTCLOSURES indicates that technology is decomissioned on the basis of profitability. (OLD CODE, USE "DECOM" ADD-ON INSTEAD)
+* When revenues can no longer cover both variable and fixed operating costs, capacity is decomissioned.
+$setglobal PLANTCLOSURES
+*!option yes
+
+* Differentiate yield requirements for different technologies.
+$setglobal YIELDREQUIREMENT
+*!option yes
+
+* Renewable energy share in electricity generation.
+$setglobal REShareE
+*!option yes
+*!notif %REShareEH%==yes
+*
+* Renewable energy share in heat generation.
+$setglobal REShareEH
+*!option yes
+*!notif %REShareE%==yes
+
+
+* Make investments in technologies only at specified capacities. (TO-DO, TEST IT)
+$setglobal AGKNDISC
 *!option yes
 *!onlyif %BB2%==yes
 *!onlyif %solvetype%==MIP
@@ -440,11 +493,11 @@ $setglobal LIFETIME_DECOM_ENDO_G YES
 *!option yes
 
 * Adds Endogenous capacities can be decommissioned based on their profitability:
-$setglobal ECONOMIC_DECOM_ENDO_G   yes
+$setglobal ECONOMIC_DECOM_ENDO_G
 *!option yes
 
 * Adds Endogenous decommissioned endogenous capacities can be brought back to the energy system. To be combined with the other decommissioning options:
-$setglobal REVERT_DECOM_ENDO_G   yes
+$setglobal REVERT_DECOM_ENDO_G
 *!option yes
 
 *--------END OF ENDOGENOUS CAPACITIES-----
@@ -453,7 +506,7 @@ $setglobal REVERT_DECOM_ENDO_G   yes
 * Note: If either NO_DECOM_EXO_G, or LIFETIME_DECOM_EXO_G, or ECONOMIC_DECOM_EXO_Gor is activated, then the parameter GKFX will be recalculated so capacities only increase in the system.
 
 SCALAR GDECOMEXOSTART 'Year from which endogenous decisions in decommissioning of exogenous generation capacities are allowed';
-GDECOMEXOSTART= 2025;
+GDECOMEXOSTART= 2020;
 
 SCALAR GDECOMEXOPOTSTART 'Starting year to calculate the yearly decommissioning capacity potential, i.e. exogenous decommissioning occuring before this year will not be considered' ;
 GDECOMEXOPOTSTART= 2016;
@@ -464,24 +517,77 @@ $setglobal NO_DECOM_EXO_G
 *!option yes
 
 * Adds Exogenous capacities will maximum stay in the system as much as their lifetimes (or as much as political decissions suggest it, for instance), which should be represented in the yearly development of capacities of the input parameter GKFX:
-$setglobal LIFETIME_DECOM_EXO_G  YES
+$setglobal LIFETIME_DECOM_EXO_G YES
 *!option yes
 
 * Adds Exogenous capacities can be decommissioned based on their profitability:
-$setglobal ECONOMIC_DECOM_EXO_G    yes
-*!option yes
+$setglobal ECONOMIC_DECOM_EXO_G
+*!option
 
 * Adds Endogenous decommissioned exogenous capacities can be brought back to the energy system. To be combined with the other decommissioning options:
-$setglobal REVERT_DECOM_EXO_G   yes
+$setglobal REVERT_DECOM_EXO_G
 *!option yes
 *--------END OF ENDOGENOUS CAPACITIES-----
 *-----------------------End of TECHNOLOGY DECOMMISSIONING--------------------------------------------------------
+
+*-------------------------------------------------------------------------------
+* OptiFlow model.
+*-------------------------------------------------------------------------------
+$setglobal OPTIFLOW
+*!option yes
+* Addon APKNdisc: discrete size investments in PROC.
+$setglobal APKNdisc
+*!option yes
+*Investments in Optiflow technologies
+$setglobal inv yes
+*! option yes
+*Model solved as MIP
+$setglobal solveOptiFlowmip
+*! option yes
+* Connects biomass use between Balmorel and OptiFlow.
+* Also sets MAXFLOW to 0
+$setglobal baloptfuelbridge yes
+*! option yes
+* Connects biogas produced by OptiFlow to Balmorel.
+* Also sets balmorel biogas potential to 0
+$setglobal baloptgasbridge yes
+*! option yes
+* Connects captured CO2 in Balmorel with CO2 use in OptiFlow
+* !! Requires the CCS addon!!!
+$setglobal baloptCCU yes
+*! option yes
+
+* Debug possibilities:
+$Setglobal addEPStoL
+*! option yes
+* Not needed if there are no capacity bounds on internal proc
+* It will be needed if there are capacity bounds on some internal proc, therefore add them only in that case (requires some coding, TODO).
+* With such minimal use the infeasibilities will be moved to SOSIBU proc whenever possible.
+$Setglobal useQNODEslack
+*! option
+$Setglobal useSSBslack
+*! option yes
+$Setglobal useShareSlack
+*! option yes
+* Option uniquesol permit to use quadratic terms in QOBJ in order to attain unique solution.
+* Should be used for debug on small systems only.
+$Setglobal uniquesol
+*! option yes
+* Testing ONLY:
+$setglobal singlearea
+*! option yes
+* Testing ONLY:
+$setglobal addUP
+*! option yes
+*-------------------------------------------------------------------------------
+*Optiflow end
+*-------------------------------------------------------------------------------
 
 
 *-------------------- UNIT COMMITMENT -----------------------------------------------------------
 * overall control variable UnitComm must be 'yes' if any of the other unit commitment controls are:
 
-$setglobal UnitComm 
+$setglobal UnitComm
 *!option yes
 
 * Adds minimal production-when-on:
@@ -528,51 +634,13 @@ $setglobal SEASONALLINKRAMPING
 
 *----------------END OF STEPWISE RAMPING (LINEAR VERSION)----------------------------------------------------------
 
-* Options timeaggr control automatic aggregation of time (it should be checked before using it).
-$setglobal timeaggr
+* Calibrate the price side of electricity demand
+$setglobal DEFPCALIB
 *!option yes
-
-
-*-------------------------------------------------------------------------------
-* OptiFlow model.
-*-------------------------------------------------------------------------------
-$setglobal OPTIFLOW
+*
+* Calibrate the price side of heat demand
+$setglobal DHFPCALIB
 *!option yes
-* Addon APKNdisc: discrete size investments in PROC.
-$setglobal APKNdisc
-*!option yes
-*Investments in Optiflow technologies
-$setglobal inv yes
-*! option yes
-*Model solved as MIP
-$setglobal solveOptiFlowmip
-*! option yes
-
-* Debug possibilities:
-$Setglobal addEPStoL
-*! option yes
-* Not needed if there are no capacity bounds on internal proc
-* It will be needed if there are capacity bounds on some internal proc, therefore add them only in that case (requires some coding, TODO).
-* With such minimal use the infeasibilities will be moved to SOSIBU proc whenever possible.
-$Setglobal useQNODEslack
-*! option
-$Setglobal useSSBslack
-*! option yes
-$Setglobal useShareSlack
-*! option yes
-* Option uniquesol permit to use quadratic terms in QOBJ in order to attain unique solution.
-* Should be used for debug on small systems only.
-$Setglobal uniquesol
-*! option yes
-* Testing ONLY:
-$setglobal singlearea
-*! option yes
-* Testing ONLY:
-$setglobal addUP
-*! option yes
-*-------------------------------------------------------------------------------
-*Optiflow end
-*-------------------------------------------------------------------------------
 
 * In model Balbase4 (BB4) indicate the strategy for relative weighting of years
 $setglobal bb4weighty shareYYY
@@ -619,7 +687,7 @@ $label endofMSNTrelpaths
 * e.g. one model output serving as input to another model.
 
 * Overall control to export results so they can be used in future runs :
-$Setglobal export_results 
+$Setglobal export_results yes
 *!option yes
 
 *--------------------------------------------
@@ -704,7 +772,7 @@ $Setglobal ADDEVSTOS  none
 $setglobal ADDTECHDEV
 *!option yes
 
-*Add expensive to operate backup generation technologies (electricity, heat, ...). It often occurs that the investment optimization underestimates the need for power.
+*Add expensive to operate backup power and heat generation technology. It often occurs that the investment optimization underestimates the need for power.
 $setglobal ADDBACKUPGEN
 *!option yes
 
@@ -769,7 +837,9 @@ $setglobal ADDGROUP_DEMAND_SHIFT
 *--------------END OF IMPORT OF RESULTS----------------
 *--------------------------------------------
 
-
+* Options timeaggr control automatic aggregation of time segments (to be tested!!).
+$setglobal timeaggr
+*!option yes
 
 
 *===============================================================================
@@ -827,7 +897,14 @@ $setglobal INPUTDATAGDX2XLS
 $setglobal all_endofmodelgdx yes
 *!option yes     !Save the file all_endofmodel.gdx to the model folder
 
+* Print out welfare results
+$Setglobal welfare
+*!option yes
 
+* Allow for limited printout of inputdata and results, as defined by files syminput.inc and symoutput.inc, respectively.
+* Only in effect for BB3
+$Setglobal limitedresults
+*!option yes
 
 
 * Make some output in text format to show some results of an execution.
@@ -837,6 +914,9 @@ $setglobal PRINTFILES
 *!option yes
 
 $setglobal OUTPUT_SUMMARY   yes
+*!option yes
+
+$setglobal OPTIFLOW_OUTPUT_SUMMARY
 *!option yes
 
 * PRINTSEPARATOR is a single character used for separating columns in printfiles,
@@ -954,7 +1034,7 @@ putclose fileMERGEWITHBASEbat;
 
 * The model type has implications for the solver type.
 * Classical model types are LP (Linear Programming), QP (Quadratic Programming), MIP (Mixed Integer Programming).
-$setglobal SOLVETYPE LP
+$setglobal SOLVETYPE RMIP
 *!option LP      "Linear Programming"
 *!option RMIP    "Relaxed Mixed Integer Programming"
 *!option MIP     "Mixed Integer Programming"
@@ -1037,4 +1117,3 @@ $setglobal GWAVE_DOL AAA
 *-------------------------------------------------------------------------------
 * End of Balopt.opt
 *-------------------------------------------------------------------------------
-
