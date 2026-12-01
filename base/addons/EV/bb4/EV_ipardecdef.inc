@@ -69,7 +69,7 @@ LOOP(S$(ORD(S) EQ CARD(S)),
             IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) EQ 1 AND ORD(SSS) GT 1 AND IHASPHEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) EQ CARD(ITTTALIAS)),IEV_PHEV_available_scalc(Y,SSS-1,ITTTALIAS,IR)) + IEV_PHEV_return_scalc(Y,SSS,TTT,IR) + IEV_PHEV_leave_scalc(Y,SSS,TTT,IR);
 * If NOT first hour, add returning/leaving to last hour
             IEV_BEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) GT 1 AND IHASBEV(IR)) = IEV_BEV_available_scalc(Y,SSS,TTT-1,IR) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
-            IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) GT 1 AND IHASPHEV(IR)) = IEV_PHEV_available_scalc(Y,SSS,TTT-1,IR) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
+            IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) GT 1 AND IHASPHEV(IR)) = IEV_PHEV_available_scalc(Y,SSS,TTT-1,IR) + IEV_PHEV_return_scalc(Y,SSS,TTT,IR) + IEV_PHEV_leave_scalc(Y,SSS,TTT,IR);
         );
     );
 );
