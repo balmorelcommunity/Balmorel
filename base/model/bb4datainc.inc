@@ -522,7 +522,7 @@ $if     EXIST '../data/GEQF.inc' $INCLUDE      '../data/GEQF.inc';
 $if not EXIST '../data/GEQF.inc' $INCLUDE '../../base/data/GEQF.inc';
 %semislash%;
 
-PARAMETER GMAXFS(YYY,CCCRRRAAA,FFF,SSS)         'Maximum fuel use (GJ) per year and season' %semislash%
+PARAMETER GMAXFS(YYY,CCCRRRAAA,FFF,SSS)         'Maximum fuel use (GJ) per year and season, independent of WEIGHT_S' %semislash%
 $if     EXIST '../data/GMAXFS.inc' $INCLUDE      '../data/GMAXFS.inc';
 $if not EXIST '../data/GMAXFS.inc' $INCLUDE '../../base/data/GMAXFS.inc';
 %semislash%;
