@@ -2777,8 +2777,9 @@ $ifi %UnitComm%==yes $ifi %PLANNED_MAINTENANCE%==yes execute_unload  "../simex/U
 $ifi %UnitComm%==yes $ifi %PLANNED_MAINTENANCE%==yes UCONMAINT(Y,IA,IGUC,S)=0;
 
 *Transport demand
+* TRANSDEMAND_S per season (IHOURSINS h), the unit QTRANSDEMAND_SNA and QTRANSDEMAND_SR expect
 $ifi %TRANSPORT%==yes   TRANSDEMAND_T(Y,IR,S,T)=VTRANSDEMAND_T.L(Y,IR,S,T);
-$ifi %TRANSPORT%==yes   TRANSDEMAND_S(Y,IR,S)=SUM(T,VTRANSDEMAND_T.L(Y,IR,S,T))/SUM(T,WEIGHT_T(T))*WEIGHT_S(S);
+$ifi %TRANSPORT%==yes   TRANSDEMAND_S(Y,IR,S)=SUM(T,VTRANSDEMAND_T.L(Y,IR,S,T))/SUM(T,WEIGHT_T(T))*IHOURSINS;
 $ifi %TRANSPORT%==yes   TRANSDEMAND_T_MAX(Y,IR)=VTRANSDEMAND_T_MAX.L(Y,IR);
 $ifi %TRANSPORT%==yes   execute_unload  "../simex/TRANSDEMAND_T.gdx", TRANSDEMAND_T;
 $ifi %TRANSPORT%==yes   execute_unload  "../simex/TRANSDEMAND_S.gdx", TRANSDEMAND_S;
