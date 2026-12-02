@@ -29,15 +29,18 @@ $ifi %COMBTECH%==yes    IGUC(IGCOMB2)=NO;
 $ifi not %PLANNED_MAINTENANCE%==yes $goto NO_PLANNED_MAINTENANCE
 SET IGUCUTMAINT(GGG,SSS,SSS) "Internal set to assign for each GGG, SSS(first), the timesteps in SSS(second) linked to the minimum time off due to mainteinance" ;                                                                                                                                      ;
 
+PARAMETER IUCHOURSINS(SSS) "Hours of the year represented by selected season S: season scale-up times the simulated hours in S";
+IUCHOURSINS(S) = SSIZE(S)*SUM(T, CHRONOHOUR(S,T));
+
 *IGUCUTMAINT CALCULATION
 LOOP(IGUC$GDATA(IGUC,'GDPLANMAINT'),
 LOOP(ISALIAS,
       ICOUNT_LEFT=GDATA(IGUC,'GDPLANMAINT');
       ISCOUNT=0;
-      WHILE((ICOUNT_LEFT GT 0) AND (ICOUNT_LEFT/(SSIZE(ISALIAS)*WEIGHT_S(ISALIAS)) GE 0.5),
+      WHILE((ICOUNT_LEFT GT 0) AND (ICOUNT_LEFT/IUCHOURSINS(ISALIAS--ISCOUNT) GE 0.5),
          IGUCUTMAINT(IGUC,ISALIAS,ISALIAS--ISCOUNT)=YES;
+         ICOUNT_LEFT= ICOUNT_LEFT - IUCHOURSINS(ISALIAS--ISCOUNT);
          ISCOUNT=ISCOUNT+1;
-         ICOUNT_LEFT= ICOUNT_LEFT - SSIZE(ISALIAS)*WEIGHT_S(ISALIAS);
       );
    );
 );
