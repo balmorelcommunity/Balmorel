@@ -54,6 +54,13 @@ IEV_BEV_available_scalc(Y,SSS,TTT,IR)$(ORD(SSS) EQ 1 AND ORD(TTT) EQ 1 AND IHASB
 IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(SSS) EQ 1 AND ORD(TTT) EQ 1 AND IHASPHEV(IR)) = EV_PHEV_available(Y,IR) + EV_PHEV_available(Y,IR) * EV_PHEV_leave_profile(Y,SSS,TTT,IR);
 
 * Creating loop, to ensure it goes through all timesteps
+* The running number of EVs is carried in small (Y,RRR) parameters, so each step does not read and
+* write the large IEV_*_available_scalc(Y,SSS,TTT,RRR) in the same statement (that costs work
+* proportional to the whole parameter in every step). Same arithmetic and result as before.
+PARAMETERS
+IEV_BSCCUR(Y,RRR)                                    * Running number of BEVs in charger in EV_season_calc
+IEV_PSCCUR(Y,RRR)                                    * Running number of PHEVs in charger in EV_season_calc
+;
 LOOP(S$(ORD(S) EQ 1),
     LOOP(SSS$(ORD(SSS) LE Scounter(S)),
 * Making these calculations and S loop before the rest for computational time
@@ -64,12 +71,17 @@ LOOP(S$(ORD(S) EQ 1),
         IEV_PHEV_return_scalc(Y,SSS,TTT,IR)$(IHASPHEV(IR)) = EV_PHEV_available(Y,IR) * EV_PHEV_return_profile(Y,SSS,TTT,IR);
         IEV_PHEV_leave_scalc(Y,SSS,TTT,IR)$(IHASPHEV(IR)) = EV_PHEV_available(Y,IR) * EV_PHEV_leave_profile(Y,SSS,TTT,IR);
         LOOP(TTT,
-* If NOT first season but first hour, use last seasons last hour
-            IEV_BEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) EQ 1 AND ORD(SSS) GT 1 AND IHASBEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) EQ CARD(ITTTALIAS)),IEV_BEV_available_scalc(Y,SSS-1,ITTTALIAS,IR)) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
-            IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) EQ 1 AND ORD(SSS) GT 1 AND IHASPHEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) EQ CARD(ITTTALIAS)),IEV_PHEV_available_scalc(Y,SSS-1,ITTTALIAS,IR)) + IEV_PHEV_return_scalc(Y,SSS,TTT,IR) + IEV_PHEV_leave_scalc(Y,SSS,TTT,IR);
-* If NOT first hour, add returning/leaving to last hour
-            IEV_BEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) GT 1 AND IHASBEV(IR)) = IEV_BEV_available_scalc(Y,SSS,TTT-1,IR) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
-            IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(ORD(TTT) GT 1 AND IHASPHEV(IR)) = IEV_PHEV_available_scalc(Y,SSS,TTT-1,IR) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
+* First hour of first season: start from the value set above
+            IF(ORD(SSS) EQ 1 AND ORD(TTT) EQ 1,
+                IEV_BSCCUR(Y,IR) = IEV_BEV_available_scalc(Y,SSS,TTT,IR);
+                IEV_PSCCUR(Y,IR) = IEV_PHEV_available_scalc(Y,SSS,TTT,IR);
+            ELSE
+* Otherwise add returning/leaving to the previous hour (for the first hour of a season: last hour of last season)
+                IEV_BSCCUR(Y,IR)$(IHASBEV(IR)) = IEV_BSCCUR(Y,IR) + IEV_BEV_return_scalc(Y,SSS,TTT,IR) + IEV_BEV_leave_scalc(Y,SSS,TTT,IR);
+                IEV_PSCCUR(Y,IR)$(IHASPHEV(IR)) = IEV_PSCCUR(Y,IR) + IEV_PHEV_return_scalc(Y,SSS,TTT,IR) + IEV_PHEV_leave_scalc(Y,SSS,TTT,IR);
+                IEV_BEV_available_scalc(Y,SSS,TTT,IR)$(IHASBEV(IR)) = IEV_BSCCUR(Y,IR);
+                IEV_PHEV_available_scalc(Y,SSS,TTT,IR)$(IHASPHEV(IR)) = IEV_PSCCUR(Y,IR);
+            );
         );
     );
 );
@@ -108,6 +120,7 @@ IEV_PHEV_return_scalc(Y,SSS,TTT,IR) = 0;
 IEV_PHEV_leave_scalc(Y,SSS,TTT,IR) = 0;
 IEV_BEV_available_scalc(Y,SSS,TTT,IR) = 0;
 IEV_PHEV_available_scalc(Y,SSS,TTT,IR) = 0;
+OPTION KILL=IEV_BSCCUR, KILL=IEV_PSCCUR;
 
 $label NO_EV_season_calc
 *-------------------------------------------------*
@@ -137,8 +150,9 @@ $ifi %EV_season_calc%==yes $goto EV_season_calc2
         );
     );
 $label EV_season_calc2
-* Loop through all chosen Years and Seasons, and go through T001*168.
-    LOOP(TTT$T(TTT),
+* Normalise for all chosen Years, Seasons and T in one pass.
+* (These statements used to sit in LOOP(TTT$T(TTT), ...), but they do not depend on TTT,
+*  so the loop repeated the same computation CARD(T) times with the same result.)
 * If there is only 1 time step chosen. Normalized by total amount of time
         IEV_BEV_leave_profile(Y,S,T,IR)$(CARD(T) EQ 1 AND IHASBEV(IR)) = SUM(ITTTALIAS, EV_BEV_leave_profile(Y,S,ITTTALIAS,IR))/CARD(ITTTALIAS);
         IEV_BEV_return_profile(Y,S,T,IR)$(CARD(T) EQ 1 AND IHASBEV(IR)) = SUM(ITTTALIAS, EV_BEV_return_profile(Y,S,ITTTALIAS,IR))/CARD(ITTTALIAS);
@@ -159,7 +173,6 @@ $label EV_season_calc2
         IEV_BEV_return_profile(Y,S,T,IR)$(NOT ORD(T) EQ 1 AND NOT ORD(T) EQ CARD(T) AND NOT CARD(T) EQ 1 AND IHASBEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) GE (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1) AND ORD(ITTTALIAS) LE (Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2))), EV_BEV_return_profile(Y,S,ITTTALIAS,IR))/(((Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2)) - (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1)) + 1);
         IEV_PHEV_leave_profile(Y,S,T,IR)$(NOT ORD(T) EQ 1 AND NOT ORD(T) EQ CARD(T) AND NOT CARD(T) EQ 1 AND IHASPHEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) GE (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1) AND ORD(ITTTALIAS) LE (Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2))), EV_PHEV_leave_profile(Y,S,ITTTALIAS,IR))/(((Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2)) - (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1)) + 1);
         IEV_PHEV_return_profile(Y,S,T,IR)$(NOT ORD(T) EQ 1 AND NOT ORD(T) EQ CARD(T) AND NOT CARD(T) EQ 1 AND IHASPHEV(IR)) = SUM(ITTTALIAS$(ORD(ITTTALIAS) GE (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1) AND ORD(ITTTALIAS) LE (Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2))), EV_PHEV_return_profile(Y,S,ITTTALIAS,IR))/(((Tcounter(T) + FLOOR((Tcounter(T+1) - Tcounter(T) - 1)/2)) - (Tcounter(T-1) + FLOOR((Tcounter(T) - Tcounter(T-1) - 1)/2) + 1)) + 1);
-    );
 
 
 * Replace data with the internal normalized parameters
@@ -198,99 +211,56 @@ IEV_PHEV_leave(Y,S,T,IR)$(IHASPHEV(IR)) = EV_PHEV_available(Y,IR) * EV_PHEV_leav
 
 
 
-* Calculate amount of available EVs in each time step. If its the first timestep then all EVs are available.
-* If INTERSEASONAL
-$ifi not %EV_INTERSEASONAL%==yes  $goto NO_EV_INTERSEASONAL
+* Calculate amount of available EVs in each time step, chronologically over (S,T) for all Y and regions at once.
+* The running state is kept in small (Y,RRR) parameters, so no statement reads the large parameter it writes to
+* (such self-referencing assignments made the former scalar loop take hours).
+*   INTERSEASONAL: start from available_first in the first season's first hour; the first hour of a later
+*                  season continues from the last hour of the previous season.
+*   INTRASEASONAL: every season starts from available_first in its first hour.
 
-* If first season and first hour use maximum avail
-IEV_BEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND ORD(S) EQ 1 AND IHASBEV(IR)) = IEV_BEV_available_first(Y,S,T,IR) + IEV_BEV_return(Y,S,T,IR) + IEV_BEV_leave(Y,S,T,IR);
-IEV_PHEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND ORD(S) EQ 1 AND IHASPHEV(IR)) = IEV_PHEV_available_first(Y,S,T,IR) + IEV_PHEV_return(Y,S,T,IR) + IEV_PHEV_leave(Y,S,T,IR);
+SET IEV_R(RRR) 'Regions with BEVs or PHEVs';
+IEV_R(IR)$(IHASBEV(IR) OR IHASPHEV(IR)) = YES;
+PARAMETERS
+IEV_BCUR(Y,RRR)  'BEVs in charger in the current time step'
+IEV_PCUR(Y,RRR)  'PHEVs in charger in the current time step'
+IEV_TMP(Y,RRR)   'Temporary value'
+;
 
-* Creating loop, to ensure one season is created at a time
-* Looping through Y and IR aswell to get them controlled in IF statements.
-LOOP(Y,
-    LOOP(S,
-        LOOP(T,
-            LOOP(IR$(IHASBEV(IR) OR IHASPHEV(IR)),
-* If NOT first season but first hour, use last seasons last hour
-                IEV_BEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND ORD(S) GT 1) = SUM(ITALIAS$(ORD(ITALIAS) EQ CARD(ITALIAS)),IEV_BEV_available(Y,S-1,ITALIAS,IR)) + IEV_BEV_return(Y,S,T,IR) + IEV_BEV_leave(Y,S,T,IR);
-                IEV_PHEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND ORD(S) GT 1) = SUM(ITALIAS$(ORD(ITALIAS) EQ CARD(ITALIAS)),IEV_PHEV_available(Y,S-1,ITALIAS,IR)) + IEV_PHEV_return(Y,S,T,IR) + IEV_PHEV_leave(Y,S,T,IR);
-
-* If NOT first hour, add returning/leaving to last hour
-                IEV_BEV_available(Y,S,T,IR)$(ORD(T) GT 1) = IEV_BEV_available(Y,S,T-1,IR) + IEV_BEV_return(Y,S,T,IR) + IEV_BEV_leave(Y,S,T,IR);
-                IEV_PHEV_available(Y,S,T,IR)$(ORD(T) GT 1) = IEV_PHEV_available(Y,S,T-1,IR) + IEV_PHEV_return(Y,S,T,IR) + IEV_PHEV_leave(Y,S,T,IR); 
-                
-* Ensure there is never less than 0 EVs or more than EV_BEV_available/EV_PHEV_available. Cases this happend: Not all T used or bad profile
-                IF(IEV_BEV_available(Y,S,T,IR) < 0,
-                    IEV_BEV_leave(Y,S,T,IR) = MIN((IEV_BEV_leave(Y,S,T,IR) - IEV_BEV_available(Y,S,T,IR)), 0);
-                    IEV_BEV_available(Y,S,T,IR) = 0;
-                    IEV_BEV_outofbounds(Y,S,T,IR) = -1;
-                );
-                IF(IEV_BEV_available(Y,S,T,IR) > EV_BEV_available(Y,IR),
-                    IEV_BEV_return(Y,S,T,IR) = MAX((IEV_BEV_return(Y,S,T,IR) - (IEV_BEV_available(Y,S,T,IR) - EV_BEV_available(Y,IR))), 0);
-                    IEV_BEV_available(Y,S,T,IR) = EV_BEV_available(Y,IR);
-                    IEV_BEV_outofbounds(Y,S,T,IR) = 1;
-                );
-                IF(IEV_PHEV_available(Y,S,T,IR) < 0,
-                    IEV_PHEV_leave(Y,S,T,IR) = MIN((IEV_PHEV_leave(Y,S,T,IR) - IEV_PHEV_available(Y,S,T,IR)), 0);
-                    IEV_PHEV_available(Y,S,T,IR) = 0;
-                    IEV_PHEV_outofbounds(Y,S,T,IR) = -1;
-                );
-                IF(IEV_PHEV_available(Y,S,T,IR) > EV_PHEV_available(Y,IR),
-                    IEV_PHEV_return(Y,S,T,IR) = MAX((IEV_PHEV_return(Y,S,T,IR) - (IEV_PHEV_available(Y,S,T,IR) - EV_PHEV_available(Y,IR))), 0);
-                    IEV_PHEV_available(Y,S,T,IR) = EV_PHEV_available(Y,IR);
-                    IEV_PHEV_outofbounds(Y,S,T,IR) = 1;
-                );
-            );
-        );
+LOOP((S,T),
+* First hour: start value
+$ifi %EV_INTERSEASONAL%==yes    IF(ORD(S) EQ 1 AND ORD(T) EQ 1,
+$ifi not %EV_INTERSEASONAL%==yes IF(ORD(T) EQ 1,
+        IEV_BCUR(Y,IEV_R) = IEV_BEV_available_first(Y,S,T,IEV_R);
+        IEV_PCUR(Y,IEV_R) = IEV_PHEV_available_first(Y,S,T,IEV_R);
     );
-);
 
-* If INTRASEASONAL
-$label NO_EV_INTERSEASONAL
-$ifi %EV_INTERSEASONAL%==yes  $goto YES_EV_INTERSEASONAL
+* Add returning/leaving EVs
+    IEV_BCUR(Y,IEV_R) = IEV_BCUR(Y,IEV_R) + IEV_BEV_return(Y,S,T,IEV_R) + IEV_BEV_leave(Y,S,T,IEV_R);
+    IEV_PCUR(Y,IEV_R) = IEV_PCUR(Y,IEV_R) + IEV_PHEV_return(Y,S,T,IEV_R) + IEV_PHEV_leave(Y,S,T,IEV_R);
 
-IEV_BEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND IHASBEV(IR)) = IEV_BEV_available_first(Y,S,T,IR) + IEV_BEV_return(Y,S,T,IR) + IEV_BEV_leave(Y,S,T,IR);
-IEV_PHEV_available(Y,S,T,IR)$(ORD(T) EQ 1 AND IHASPHEV(IR)) = IEV_PHEV_available_first(Y,S,T,IR) + IEV_PHEV_return(Y,S,T,IR) + IEV_PHEV_leave(Y,S,T,IR);
-
-* Creating loop, to ensure one season is created at a time
-* Looping through Y and IR aswell to get them controlled in IF statements.
-LOOP(Y,
-    LOOP(S,
-        LOOP(T,
-            LOOP(IR$(IHASBEV(IR) OR IHASPHEV(IR)),
-* If NOT first hour, add returning/leaving to last hour
-                IEV_BEV_available(Y,S,T,IR)$(ORD(T) GT 1) = IEV_BEV_available(Y,S,T-1,IR) + IEV_BEV_return(Y,S,T,IR) + IEV_BEV_leave(Y,S,T,IR);
-                IEV_PHEV_available(Y,S,T,IR)$(ORD(T) GT 1) = IEV_PHEV_available(Y,S,T-1,IR) + IEV_PHEV_return(Y,S,T,IR) + IEV_PHEV_leave(Y,S,T,IR); 
-                
 * Ensure there is never less than 0 EVs or more than EV_BEV_available/EV_PHEV_available. Cases this happend: Not all T used or bad profile
-                IF(IEV_BEV_available(Y,S,T,IR) < 0,
-                    IEV_BEV_leave(Y,S,T,IR) = MIN((IEV_BEV_leave(Y,S,T,IR) - IEV_BEV_available(Y,S,T,IR)), 0);
-                    IEV_BEV_available(Y,S,T,IR) = 0;
-                    IEV_BEV_outofbounds(Y,S,T,IR) = -1;
-                );
-                IF(IEV_BEV_available(Y,S,T,IR) > EV_BEV_available(Y,IR),
-                    IEV_BEV_return(Y,S,T,IR) = MAX((IEV_BEV_return(Y,S,T,IR) - (IEV_BEV_available(Y,S,T,IR) - EV_BEV_available(Y,IR))), 0);
-                    IEV_BEV_available(Y,S,T,IR) = EV_BEV_available(Y,IR);
-                    IEV_BEV_outofbounds(Y,S,T,IR) = 1;
-                );
-                IF(IEV_PHEV_available(Y,S,T,IR) < 0,
-                    IEV_PHEV_leave(Y,S,T,IR) = MIN((IEV_PHEV_leave(Y,S,T,IR) - IEV_PHEV_available(Y,S,T,IR)), 0);
-                    IEV_PHEV_available(Y,S,T,IR) = 0;
-                    IEV_PHEV_outofbounds(Y,S,T,IR) = -1;
-                );
-                IF(IEV_PHEV_available(Y,S,T,IR) > EV_PHEV_available(Y,IR),
-                    IEV_PHEV_return(Y,S,T,IR) = MAX((IEV_PHEV_return(Y,S,T,IR) - (IEV_PHEV_available(Y,S,T,IR) - EV_PHEV_available(Y,IR))), 0);
-                    IEV_PHEV_available(Y,S,T,IR) = EV_PHEV_available(Y,IR);
-                    IEV_PHEV_outofbounds(Y,S,T,IR) = 1;
-                );
-            );
-        );
-    );
+    IEV_BEV_outofbounds(Y,S,T,IEV_R)$(IEV_BCUR(Y,IEV_R) < 0) = -1;
+    IEV_TMP(Y,IEV_R) = MIN(IEV_BEV_leave(Y,S,T,IEV_R) - IEV_BCUR(Y,IEV_R), 0);
+    IEV_BEV_leave(Y,S,T,IEV_R)$(IEV_BCUR(Y,IEV_R) < 0) = IEV_TMP(Y,IEV_R);
+    IEV_BCUR(Y,IEV_R)$(IEV_BCUR(Y,IEV_R) < 0) = 0;
+    IEV_BEV_outofbounds(Y,S,T,IEV_R)$(IEV_BCUR(Y,IEV_R) > EV_BEV_available(Y,IEV_R)) = 1;
+    IEV_TMP(Y,IEV_R) = MAX(IEV_BEV_return(Y,S,T,IEV_R) - (IEV_BCUR(Y,IEV_R) - EV_BEV_available(Y,IEV_R)), 0);
+    IEV_BEV_return(Y,S,T,IEV_R)$(IEV_BCUR(Y,IEV_R) > EV_BEV_available(Y,IEV_R)) = IEV_TMP(Y,IEV_R);
+    IEV_BCUR(Y,IEV_R)$(IEV_BCUR(Y,IEV_R) > EV_BEV_available(Y,IEV_R)) = EV_BEV_available(Y,IEV_R);
+
+    IEV_PHEV_outofbounds(Y,S,T,IEV_R)$(IEV_PCUR(Y,IEV_R) < 0) = -1;
+    IEV_TMP(Y,IEV_R) = MIN(IEV_PHEV_leave(Y,S,T,IEV_R) - IEV_PCUR(Y,IEV_R), 0);
+    IEV_PHEV_leave(Y,S,T,IEV_R)$(IEV_PCUR(Y,IEV_R) < 0) = IEV_TMP(Y,IEV_R);
+    IEV_PCUR(Y,IEV_R)$(IEV_PCUR(Y,IEV_R) < 0) = 0;
+    IEV_PHEV_outofbounds(Y,S,T,IEV_R)$(IEV_PCUR(Y,IEV_R) > EV_PHEV_available(Y,IEV_R)) = 1;
+    IEV_TMP(Y,IEV_R) = MAX(IEV_PHEV_return(Y,S,T,IEV_R) - (IEV_PCUR(Y,IEV_R) - EV_PHEV_available(Y,IEV_R)), 0);
+    IEV_PHEV_return(Y,S,T,IEV_R)$(IEV_PCUR(Y,IEV_R) > EV_PHEV_available(Y,IEV_R)) = IEV_TMP(Y,IEV_R);
+    IEV_PCUR(Y,IEV_R)$(IEV_PCUR(Y,IEV_R) > EV_PHEV_available(Y,IEV_R)) = EV_PHEV_available(Y,IEV_R);
+
+    IEV_BEV_available(Y,S,T,IEV_R)  = IEV_BCUR(Y,IEV_R);
+    IEV_PHEV_available(Y,S,T,IEV_R) = IEV_PCUR(Y,IEV_R);
 );
-
-
-$label YES_EV_INTERSEASONAL
+OPTION KILL=IEV_BCUR, KILL=IEV_PCUR, KILL=IEV_TMP;
 
 
 
