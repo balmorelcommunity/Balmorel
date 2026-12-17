@@ -1,5 +1,5 @@
 
-$ifi %ADDSEASONALTRANSPORTDEMAND%==yes PARAMETER TRANSDEMAND_S(YYY,RRR,SSS) 'Transport demand per region, year, and season (MWh)';
+$ifi %ADDSEASONALTRANSPORTDEMAND%==yes PARAMETER TRANSDEMAND_S(YYY,RRR,SSS) 'Transport demand (MWh) per region, year and season, independent of WEIGHT_S';
 $ifi %ADDPEAKTRANSPORTDEMAND%==yes PARAMETER TRANSDEMAND_T_MAX(Y,RRR)   'Maximum power demand (MW) to be used in future runs';
 
 

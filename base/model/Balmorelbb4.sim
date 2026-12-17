@@ -195,8 +195,8 @@ $ifi %testbb1234%==yes  execute_unload "..\simex\VGx_up_bb4_5.gdx" IBB1234_VGE_T
 *---- Bounds on transmission: --------------------------------------------------
 
 * Update bounds:
-* Complement to equation QXK_UP for the case with no endogenous transmission investments.
-VX_T.UP(IY411,IRE,IRI,S,T)$(IXK_HASORPOT(IY411,IRE,IRI) AND (NOT SUM(Y$(YVALUE(Y) LE YVALUE(IY411)),IXKN(Y,IRE,IRI)))) = XKFX(IY411,IRE,IRI)*(1$(NOT IXKRATE(IRE,IRI,S,T))+IXKRATE(IRE,IRI,S,T));
+* Complement to equation QXK_UP for the case with no endogenous transmission investments. Make sure negative values are not set (could be a result of LP optimisation artefacts)
+VX_T.UP(IY411,IRE,IRI,S,T)$(IXK_HASORPOT(IY411,IRE,IRI) AND (NOT SUM(Y$(YVALUE(Y) LE YVALUE(IY411)),IXKN(Y,IRE,IRI)))) = MAX(0,XKFX(IY411,IRE,IRI)*(1$(NOT IXKRATE(IRE,IRI,S,T))+IXKRATE(IRE,IRI,S,T)));
 
 
 * Set the fixed exchange with third regions:

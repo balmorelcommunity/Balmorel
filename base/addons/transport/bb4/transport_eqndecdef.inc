@@ -50,23 +50,28 @@ $label $SEASONALTRANSPORTDEMAND
 $ifi not %import_results%==yes $goto $NO_SEASONALTRANSPORTDEMAND
 $ifi     %import_results%==yes $ifi not %ADDSEASONALTRANSPORTDEMAND%==yes  $goto $NO_SEASONALTRANSPORTDEMAND
 
+* The seasonal targets replace the annual demand, so with this run's seasons and weights they must add up to TRANSDEMAND_Y,
+* else seasons missing from the file (e.g. written by INV) are forced to zero demand. Checked here, after TimeAggregation has set WEIGHT_S
+abort$SUM((Y,IR)$TRANSDEMAND_Y(Y,IR), 1$(ABS(IOF8760/SUM(S,WEIGHT_S(S))*SUM(S,WEIGHT_S(S)*TRANSDEMAND_S(Y,IR,S))/IHOURSINS - TRANSDEMAND_Y(Y,IR)) GT 0.01*TRANSDEMAND_Y(Y,IR))) 'simex/TRANSDEMAND_S.gdx does not add up to TRANSDEMAND_Y, run fullyear for this year first; the reading run must cover the full year';
+
+* TRANSDEMAND_S is per season (IHOURSINS h), whatever WEIGHT_S is. QTRANSDEMAND_S* count demand over WEIGHT_S h (each T stands for WEIGHT_S*WEIGHT_T/IWEIGHSUMT h), so scale by WEIGHT_S/IHOURSINS
 EQUATION  QTRANSDEMAND_SNA(Y,S)    'Seasonal transport aggregated demand has to be met (MWh)';
 
 QTRANSDEMAND_SNA(IY411,IS3)$SUM(IR,TRANSDEMAND_Y(IY411,IR))..
 SUM(IR,
    SUM(T,
-      WEIGHT_S(IS3)/IWEIGHSUMT * VTRANSDEMAND_T(IY411,IR,IS3,T))
+      WEIGHT_S(IS3)*WEIGHT_T(T)/IWEIGHSUMT * VTRANSDEMAND_T(IY411,IR,IS3,T))
 )
 =E=
-SUM(IR,TRANSDEMAND_S(IY411,IR,IS3))
+SUM(IR,TRANSDEMAND_S(IY411,IR,IS3))*WEIGHT_S(IS3)/IHOURSINS
 ;
 
 EQUATION  QTRANSDEMAND_SR(Y,RRR,S)    'Seasonal transport demand has to be met in each region (MWh)';
 QTRANSDEMAND_SR(IY411,IR,IS3)$TRANSDEMAND_Y(IY411,IR)..
    SUM(T,
-      WEIGHT_S(IS3)/IWEIGHSUMT * VTRANSDEMAND_T(IY411,IR,IS3,T))
+      WEIGHT_S(IS3)*WEIGHT_T(T)/IWEIGHSUMT * VTRANSDEMAND_T(IY411,IR,IS3,T))
 =E=
-TRANSDEMAND_S(IY411,IR,IS3)
+TRANSDEMAND_S(IY411,IR,IS3)*WEIGHT_S(IS3)/IHOURSINS
 ;
 
 $label $NO_SEASONALTRANSPORTDEMAND

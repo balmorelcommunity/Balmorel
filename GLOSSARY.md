@@ -51,12 +51,32 @@ _Avoid_: district, zone
 A model year, such as 2030, that the energy system is optimised for.
 
 **Season**:
-A subdivision of a year. In the standard data, a season is one week.
+One of the equal subdivisions of a year. In the standard data, a season is one week.
 _Avoid_: week, period
 
+**Selected season**:
+A season that a run optimises. The rest of the year is represented through the season weights of the selected seasons.
+_Avoid_: simulated season, representative week, time slice
+
+**Season weight**:
+How much of the year a selected season stands for, relative to the other selected seasons. Only the ratios between season weights matter.
+_Avoid_: season length
+
 **Time period**:
-A subdivision of a season. In the standard data, a time period is one hour.
+One of the equal subdivisions of a season. In the standard data, a time period is one hour.
 _Avoid_: hour, time step, term
+
+**Selected time period**:
+A time period that a run optimises. The same time periods are selected in every selected season.
+_Avoid_: time step, time slice
+
+**Time period spacing**:
+The real hours from one selected time period to the next, e.g. 3 when every third hour is selected.
+_Avoid_: step length, chronological hours
+
+**Season scale-up**:
+The factor that stretches the change in storage content over a selected season to the real time until the next selected season.
+_Avoid_: season size, number of weeks represented
 
 ## Modelling
 
@@ -69,7 +89,7 @@ An energy input that technologies use, including non-combustible resources such 
 _Avoid_: energy source, resource
 
 **Capacity expansion run**:
-A run in which Balmorel optimises capacities (investments and decommissioning) as well as how to operate it during the chosen time slices.
+A run in which Balmorel optimises capacities (investments and decommissioning) as well as how to operate it during the selected seasons and time periods.
 _Avoid_: investment run
 
 **Operational run**:
